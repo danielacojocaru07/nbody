@@ -1,0 +1,7 @@
+*.egg-info/
+.venv/
+.vscode/
+.output/
+.data/
+.data/dataset.csv
+__pycache__/
