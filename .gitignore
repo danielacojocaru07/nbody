@@ -5,3 +5,4 @@
 .data/
 .data/dataset.csv
 __pycache__/
+data/dataset.csv
