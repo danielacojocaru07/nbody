@@ -5,6 +5,7 @@ from nbody.models.layers import GNNLayer
 
 
 class GNN(nn.Module):
+    
     def __init__(self, input_dim, hidden_dim, output_dim, num_layers=2):
         super().__init__()
         assert num_layers >= 2, "GNN should have at lest 2 layers!"

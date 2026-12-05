@@ -2,6 +2,7 @@ import torch.nn as nn
 
 
 class MLP(nn.Module):
+    
     def __init__(self, input_dim, hidden_dim, output_dim, num_layers=2):
         super().__init__()
         assert num_layers >= 2, "MLP should have at least 2 layers!"
