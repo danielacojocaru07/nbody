@@ -14,7 +14,7 @@ class HNN(nn.Module):
         assert num_layers >= 2, "HNN should have at least 2 layers."
         assert input_dim % 5 == 0, f"Expected input_dim divisible by 5, got {input_dim}."
         self.n = input_dim // 5
-        self.dt = float(dt)
+        self.dt = float(dt*50)
         layers = [nn.Linear(input_dim, hidden_dim), nn.SiLU()]
         for _ in range(num_layers - 2):
             layers.extend([nn.Linear(hidden_dim, hidden_dim), nn.SiLU()])
@@ -39,16 +39,17 @@ class HNN(nn.Module):
         q = pos_xy.detach().requires_grad_(True)
         p = (vel_xy * m_xy).detach().requires_grad_(True)
 
-        H = self.hamiltonian(masses, q, p)
+        with torch.enable_grad():
+            H = self.hamiltonian(masses, q, p)
 
-        # Hamilton's equations: dq/dt = dH/dp, dp/dt = -dH/dq
-        dH_dp, dH_dq = torch.autograd.grad(
-            outputs=H,
-            inputs=(p, q),
-            grad_outputs=torch.ones_like(H),
-            create_graph=self.training,
-            retain_graph=self.training,
-        )
+            # Hamilton's equations: dq/dt = dH/dp, dp/dt = -dH/dq
+            dH_dp, dH_dq = torch.autograd.grad(
+                outputs=H,
+                inputs=(p, q),
+                grad_outputs=torch.ones_like(H),
+                create_graph=self.training,
+                retain_graph=self.training,
+            )
 
         dq_dt = dH_dp
         dp_dt = -dH_dq

@@ -7,7 +7,7 @@ from .normalize import Normalizer
 
 
 SEQUENCE_MODELS = {"lstm"}
-GRAPH_MODELS = {"gnn", "gnode", "pignn"}
+GRAPH_MODELS = {"gnn", "hgnn", "gnode", "pignn"}
  
  
 def layout_of(model_name):

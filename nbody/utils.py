@@ -30,7 +30,7 @@ def save_checkpoint(model, history, run_dir, stats=None):
     torch.save({"model": model.state_dict(), "stats": stats}, run_dir / "model.pt")
     with open(run_dir / "history.json", "w") as f:
         json.dump(history, f, indent=2)
-    print(f"saved checkpoint and history to {run_dir}")
+    print(f"saved run to {run_dir}")
 
 
 def save_rollout(run_dir, true, pred, masses, N, dt, method, metrics):
@@ -41,4 +41,3 @@ def save_rollout(run_dir, true, pred, masses, N, dt, method, metrics):
             **metrics}                  # integrator, steps, invariants, drift, error
     with open(run_dir / "rollout.json", "w") as f:
         json.dump(data, f)
-    print(f"saved rollout data to {run_dir}")

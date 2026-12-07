@@ -25,12 +25,20 @@ def run_simulation(model, steps, N, dt, device, stats,
     pred[0] = state = true[0]
 
     layout = stats["layout"]
-    if layout not in ("flat", "graph"):
+    if layout not in ("flat", "graph", "sequence"):
         raise NotImplementedError(f"Rollout for layout '{layout}' is not implemented yet.")
+
+    seq_len = stats["seq_len"] or getattr(config, "SEQ_LEN", 1)
+    history = []
 
     for t in range(1, steps + 1):
         if layout == "graph":
             x = np.concatenate([masses[:, None], state.reshape(N, 4)], axis=1)  # [N, 5]
+        elif layout == "sequence":
+            cur = np.concatenate([masses, state])                               # [5N]
+            history.append(cur)
+            pad = max(0, seq_len - len(history))
+            x = np.stack([history[0]] * pad + history[-seq_len:], axis=0)
         else:
             x = np.concatenate([masses, state])                                 # [5N]
 
@@ -46,42 +54,37 @@ def run_simulation(model, steps, N, dt, device, stats,
 
 
 def run_invariants(true, pred, masses, method):
-    """Invariants over the rollout, drift summaries and pred-vs-true errors (JSON-ready)."""
     softened = method != "kepler"
-    eps = 1e-12
-    out = {"integrator": method, "steps": len(true) - 1,
-           "invariants": {}, "drift": {}, "error": {}}
+    out = {"integrator": method, "steps": len(true) - 1, "invariants": {}, "error": {}, "drift": {}}
 
-    inv = {}
-    for name, traj in (("true", true), ("pred", pred)):
-        inv[name] = trajectory_invariants(traj, masses, softened)
+    inv = {name: trajectory_invariants(traj, masses, softened)
+           for name, traj in (("true", true), ("pred", pred))}
+
+    Q0 = {k: v[0] for k, v in inv["true"].items()}
+    v0 = true[0].reshape(-1, 4)[:, 2:]
+    nominal = {
+        "energy": abs(Q0["energy"]),
+        "linear_momentum": float((np.asarray(masses) * np.linalg.norm(v0, axis=1)).sum()),  # P(0) ~ 0, so use sum m|v|
+        "angular_momentum": abs(Q0["angular_momentum"]),
+    }
+    nominal = {k: (s if s > 1e-15 else 1.0) for k, s in nominal.items()}
+    out["scale"] = {k: float(s) for k, s in nominal.items()} 
+    summ = lambda x: {"mean": float(x.mean()), "max": float(x.max()), "final": float(x[-1])}
+
+    for name in ("true", "pred"):
         out["invariants"][name] = {k: v.tolist() for k, v in inv[name].items()}
+        out["error"][name] = {}
+        for k, q in inv[name].items():
+            diff = q - Q0[k]
+            abs_err = np.linalg.norm(diff.reshape(len(diff), -1), axis=1)   # scalar or 2-vector per step
+            rel_err = abs_err / nominal[k]
+            out["error"][name][k] = {"abs": abs_err.tolist(), "rel": rel_err.tolist(),
+                                     "summary": {"abs": summ(abs_err), "rel": summ(rel_err)}}
 
-        E, p, L = (inv[name][k] for k in ("energy", "linear_momentum", "angular_momentum"))
+        e = out["error"][name]
         out["drift"][name] = {
-            "energy_rel_max": float(np.max(np.abs(E - E[0])) / max(abs(E[0]), eps)),
-            "angular_rel_max": float(np.max(np.abs(L - L[0])) / max(abs(L[0]), eps)),
-            "momentum_abs_max": float(np.max(np.linalg.norm(p - p[0], axis=1))),
+            "energy_rel_max": e["energy"]["summary"]["rel"]["max"],
+            "angular_rel_max": e["angular_momentum"]["summary"]["rel"]["max"],
+            "momentum_abs_max": e["linear_momentum"]["summary"]["abs"]["max"],
         }
-
-    # pred vs true, per step
-    t, p = inv["true"], inv["pred"]
-    s = true.reshape(len(true), -1, 4)
-    p_scale = (np.asarray(masses)[None] * np.linalg.norm(s[..., 2:], axis=-1)).sum(1)  # sum m|v|
-
-    abs_err = {
-        "energy": np.abs(p["energy"] - t["energy"]),
-        "linear_momentum": np.linalg.norm(p["linear_momentum"] - t["linear_momentum"], axis=1),
-        "angular_momentum": np.abs(p["angular_momentum"] - t["angular_momentum"]),
-    }
-    scale = {
-        "energy": np.abs(t["energy"]),
-        "linear_momentum": p_scale,
-        "angular_momentum": np.abs(t["angular_momentum"]),
-    }
-    for k, a in abs_err.items():
-        r = a / np.maximum(scale[k], eps)
-        summ = lambda x: {"mean": float(x.mean()), "max": float(x.max()), "final": float(x[-1])}
-        out["error"][k] = {"abs": a.tolist(), "rel": r.tolist(),
-                           "summary": {"abs": summ(a), "rel": summ(r)}}
     return out
