@@ -14,7 +14,7 @@ class HNN(nn.Module):
         assert num_layers >= 2, "HNN should have at least 2 layers."
         assert input_dim % 5 == 0, f"Expected input_dim divisible by 5, got {input_dim}."
         self.n = input_dim // 5
-        self.dt = float(dt*50)
+        self.dt = float(dt)
         layers = [nn.Linear(input_dim, hidden_dim), nn.SiLU()]
         for _ in range(num_layers - 2):
             layers.extend([nn.Linear(hidden_dim, hidden_dim), nn.SiLU()])
