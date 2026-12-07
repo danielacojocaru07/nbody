@@ -8,6 +8,7 @@ from .normalize import Normalizer
 
 SEQUENCE_MODELS = {"lstm"}
 GRAPH_MODELS = {"gnn", "hgnn", "gnode", "pignn"}
+HAMILTONIAN_MODELS = {"hnn", "hgnn"}
  
  
 def layout_of(model_name):
@@ -115,12 +116,25 @@ def prepare_data(df_train, df_val, df_test, model_name, N):
     Xva, Yva = make_pairs(df_val, N, layout, seq_len)
     Xte, Yte = make_pairs(df_test, N, layout, seq_len)
 
-    norm = Normalizer.fit(Xtr, Ytr, layout=layout, seq_len=seq_len)   # train split only
+    if model_name in HAMILTONIAN_MODELS:
 
-    def to_t(X, Y):
-        return torch.from_numpy(norm.x(X)), torch.from_numpy(norm.y(Y))
+        x_mean = np.zeros(Xtr.shape[1:], dtype=np.float32)
+        x_std = np.ones(Xtr.shape[1:], dtype=np.float32)
+
+        y_mean = np.zeros(Ytr.shape[1:], dtype=np.float32)
+        y_std = np.ones(Ytr.shape[1:], dtype=np.float32)
+
+        norm = Normalizer(x_mean=x_mean, x_std=x_std, y_mean=y_mean, y_std=y_std, layout=layout, seq_len=seq_len)
+
+        def to_t(X, Y):
+            return (torch.from_numpy(X.astype(np.float32)), torch.from_numpy(Y.astype(np.float32)))
+
+    else:
+        norm = Normalizer.fit(Xtr, Ytr, layout=layout, seq_len=seq_len)
+
+        def to_t(X, Y):
+            return (torch.from_numpy(norm.x(X)), torch.from_numpy(norm.y(Y)))
 
     data = (*to_t(Xtr, Ytr), *to_t(Xva, Yva), *to_t(Xte, Yte))
-    print(f"[{layout}] train {tuple(data[0].shape)} | val {tuple(data[2].shape)} | "
-          f"test {tuple(data[4].shape)}")
+    print(f"[{layout}] train {tuple(data[0].shape)} | val {tuple(data[2].shape)} | test {tuple(data[4].shape)}")
     return data, norm
