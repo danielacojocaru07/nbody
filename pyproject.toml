@@ -9,6 +9,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+data = [
+    "kaggle"
+]
 dev = [
     "pytest",
     "ruff"

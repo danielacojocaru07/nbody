@@ -15,7 +15,7 @@ def evaluate_model(model, X_test, Y_test, device, stats):
     mse_phys = float(((pred_p - true_p) ** 2).mean())
     mae_phys = float(np.abs(pred_p - true_p).mean())
 
-    print(f"test one-step (normalised) MSE: {mse_norm:.6f} | MAE: {mae_norm:.6f}")
-    print(f"test one-step (physical)   MSE: {mse_phys:.3e} | MAE: {mae_phys:.3e}")
+    print(f"test one-step (normalised) MSE: {mse_norm:.10f} | MAE: {mae_norm:.10f}")
+    print(f"test one-step (physical)   MSE: {mse_phys:.5e} | MAE: {mae_phys:.5e}")
     return {"test_mse_norm": mse_norm, "test_mae_norm": mae_norm,
             "test_mse_phys": mse_phys, "test_mae_phys": mae_phys}

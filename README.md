@@ -24,6 +24,13 @@ Each model predicts the change in state over one time step, `state(t+1) - state(
 
 ## Installation
 
+Build your Python environment and activate it:
+
+```bash
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
 Install the dependencies in your Python environment:
 
 ```bash
@@ -36,11 +43,57 @@ For development tools:
 pip install pytest ruff
 ```
 
+The Kaggle client (`pip install kaggle`) is optional. You only need it for [Method B](#method-b-kaggle-command-line) of the dataset download below; training and evaluation do not use it.
+
 Run all commands from the project root.
+
+## Getting the dataset
+
+The dataset is not stored in this repository (`data/dataset.csv` is git-ignored). Download it from Kaggle: [Three-body System Evolution Dataset](https://www.kaggle.com/datasets/danielacojocaru/three-body-system-evolution-dataset). Choose **one** of the two methods below.
+
+### Method A: manual download (no Kaggle API needed)
+
+1. Create a free account at [kaggle.com](https://www.kaggle.com) and log in.
+2. Open the dataset page linked above and click **Download**. You get a `.zip` file.
+3. Unzip it.
+4. Create a `data` folder in the project root if it does not exist, and copy the CSV file into it as `data/dataset.csv`:
+
+```powershell
+mkdir data
+copy "$HOME\Downloads\<name-of-the-file>.csv" data\dataset.csv
+```
+
+Alternatively, keep the original file name and pass its path with `--data data\<name-of-the-file>.csv` when running `main.py`.
+
+### Method B: Kaggle command line
+
+1. Create a free account at [kaggle.com](https://www.kaggle.com) and log in.
+2. Click your profile picture, then **Settings**. Under **API**, click **Create New Token**. A file called `kaggle.json` is downloaded.
+3. Move it to `C:\Users\<your-user>\.kaggle\kaggle.json` (create the `.kaggle` folder if needed). Never put this file inside the repository, because it contains your private key.
+4. With the virtual environment active, install the client and download the dataset:
+
+   ```powershell
+   pip install kaggle
+   kaggle datasets download -d danielacojocaru/three-body-system-evolution-dataset -p data --unzip
+   ```
+
+5. Check that the CSV is in `data/`. If it is not called `dataset.csv`, rename it or use `--data`.
+
+If you get a 403 error, open the dataset page once in the browser while logged in and accept any terms it shows.
+
+### Check the file
+
+The file must follow the [dataset format](#dataset-format) below (`id_sim`, `time`, `m1..mN`, and `x1, y1, vx1, vy1, ...`). Quick check:
+
+```powershell
+python -c "import pandas as pd; print(pd.read_csv('data/dataset.csv', nrows=3).T)"
+```
+
+If the column names or units differ, the data has to be converted before training.
 
 ## Usage
 
-Place the dataset at `data/dataset.csv`, or pass its path with `--data`.
+The pipeline reads `data/dataset.csv`. See [Getting the dataset](#getting-the-dataset), or pass another path with `--data`.
 
 ```bash
 python main.py --model mlp

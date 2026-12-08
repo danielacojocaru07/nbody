@@ -6,11 +6,18 @@ import matplotlib.pyplot as plt
 
 def plot_history(history, run_dir):
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot(history["train_loss"], label="train")
-    ax.plot(history["val_loss"], label="val")
+    epochs = np.arange(1, len(history["train_loss"]) + 1)   # epochs are 1-indexed
+    ax.plot(epochs, history["train_loss"], label="train")
+    ax.plot(epochs, history["val_loss"], label="val")
+
+    best = history.get("best_epoch", 0)
+    if best >= 1:
+        ax.axvline(best, color="k", ls=":", lw=1)
+        ax.scatter([best], [history["val_loss"][best - 1]], color="k", zorder=3, label=f"best epoch ({best})")
+
     ax.set_yscale("log")
     ax.set_xlabel("epoch")
-    ax.set_ylabel("MSE (normalised)")
+    ax.set_ylabel("MSE loss")
     ax.legend()
     fig.tight_layout()
     fig.savefig(run_dir / "loss.pdf", dpi=100)

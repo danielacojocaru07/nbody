@@ -78,8 +78,8 @@ def train_model(model, X_train, Y_train, X_val, Y_val,
             bad_epochs += 1
 
         if epoch % config.LOG_EVERY == 0 or epoch == 1:
-            print(f"epoch {epoch:>4}/{epochs}: train loss: {train_loss:.6f} | "
-                  f"val loss: {val_loss:.6f}")
+            print(f"epoch {epoch:>4}/{epochs}: train loss: {train_loss:.10f} | "
+                  f"val loss: {val_loss:.10f}")
 
         if patience is not None and bad_epochs >= patience:
             print(f"early stopping at epoch {epoch} (best epoch: {history['best_epoch']})")

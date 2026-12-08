@@ -3,6 +3,7 @@ from nbody.models.mlp import MLP
 from nbody.models.gnn import GNN
 from nbody.models.lstm import LSTM
 from nbody.models.hnn import HNN
+from nbody.models.hgnn import HGNN
 
 
 def build_model(name, X_train, Y_train, dt=None):
@@ -16,6 +17,8 @@ def build_model(name, X_train, Y_train, dt=None):
         return LSTM(in_dim, config.HIDDEN_DIM, out_dim, num_layers=config.NUM_LAYERS)
     if name == "hnn":
         return HNN(in_dim, config.HIDDEN_DIM, num_layers=config.NUM_LAYERS, dt=dt)
+    if name == "hgnn":
+        return HGNN(in_dim, config.HIDDEN_DIM, num_layers=config.NUM_LAYERS, dt=dt)
     raise NotImplementedError(
         f"Model '{name}' is not implemented yet. Add it in models/ and register it in build_model()."
     )
