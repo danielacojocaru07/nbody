@@ -13,7 +13,7 @@ from nbody.utils import set_seed, get_device, make_run_dir, save_checkpoint, sav
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--model", choices=["mlp", "lstm", "gnn", "hnn", "hgnn", "gnode", "pignn"], required=True)
+    p.add_argument("--model", choices=["mlp", "lstm", "gnn", "hnn", "hgnn", "pinn", "gnode", "pignn"], required=True)
     p.add_argument("--data", default=str(config.DATASET_PATH))
     p.add_argument("--epochs", type=int, default=config.EPOCHS)
     p.add_argument("--batch-size", type=int, default=config.BATCH_SIZE)

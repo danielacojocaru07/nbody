@@ -36,3 +36,6 @@ LOG_EVERY = 1
 
 # sequence layout (for LSTM)
 SEQ_LEN = 10
+
+# PINN loss: data + PINN_W_PHYS * physics residual (0 = pure force-MLP + Verlet, no physics)
+PINN_W_PHYS = 1e-6

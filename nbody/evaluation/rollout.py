@@ -4,11 +4,11 @@ import torch
 import config
 from ..physics.simulator import generate_bodies, simulate
 from ..physics.invariants import trajectory_invariants
+from nbody.evaluation.continous import physics_informed_trajectory
 
 
 @torch.no_grad()
-def run_simulation(model, steps, N, dt, device, stats, 
-                   method=config.SIM_METHOD, seed=config.SEED):
+def run_simulation(model, steps, N, dt, device, stats, method=config.SIM_METHOD, seed=config.SEED):
     """Validation rollout, like the notebook: draw a random initial configuration,
     simulate the ground truth with the numerical method (RK4 by default), then let the
     model roll out from the same initial state, feeding its own predictions back in.
@@ -25,6 +25,9 @@ def run_simulation(model, steps, N, dt, device, stats,
     pred[0] = state = true[0]
 
     layout = stats["layout"]
+    if layout == "physical":
+        pred = physics_informed_trajectory(model, true[0], masses, steps, dt, device)
+        return true, pred, masses, run_invariants(true, pred, masses, method)
     if layout not in ("flat", "graph", "sequence"):
         raise NotImplementedError(f"Rollout for layout '{layout}' is not implemented yet.")
 

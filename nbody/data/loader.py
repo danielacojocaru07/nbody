@@ -9,6 +9,7 @@ from .normalize import Normalizer
 SEQUENCE_MODELS = {"lstm"}
 GRAPH_MODELS = {"gnn", "hgnn", "gnode", "pignn"}
 HAMILTONIAN_MODELS = {"hnn", "hgnn"}
+PHYSICAL_MODELS = {"pinn", "pignn"}
  
  
 def layout_of(model_name):
@@ -22,9 +23,10 @@ def layout_of(model_name):
  
 def get_columns(N):
     """Column names for N bodies: masses and per-body [x, y, vx, vy]."""
+    time_col = "time"
     mass_cols = [f"m{i}" for i in range(1, N + 1)]
     state_cols = [f"{c}{i}" for i in range(1, N + 1) for c in ("x", "y", "vx", "vy")]
-    return mass_cols, state_cols
+    return time_col, mass_cols, state_cols
  
  
 def fully_connected_adj(N):
@@ -68,7 +70,8 @@ def load_and_split(path=config.DATASET_PATH, max_sims=None, seed=config.SEED):
 def make_pairs(df, N, layout, seq_len=None):
     """Build raw (un-normalised) (X, Y) pairs for one split.
  
-    Target is always the state change over one step, state_{t+1} - state_t.
+    Target is the state change over one step, state_{t+1} - state_t, except for the
+    'physical' layout (PINN): input [t, masses, initial state], target positions at t.
     Only rows whose next row belongs to the same simulation yield a sample.
  
     For the 'sequence' layout the input is the window of the last `seq_len` states
@@ -76,9 +79,17 @@ def make_pairs(df, N, layout, seq_len=None):
     near the start of a simulation the window is left-padded by repeating its first
     state, so a rollout can start from a single initial condition.
     """
-    mass_cols, state_cols = get_columns(N)
+    time_col, mass_cols, state_cols = get_columns(N)
     masses = df[mass_cols].values.astype(np.float32)                         # [R, N]
     states = df[state_cols].values.astype(np.float32).reshape(-1, N, 4)      # [R, N, 4]
+
+    if layout == "physical":
+        # PINN: (t, masses, initial state of its sim) -> positions at t; every row is a sample
+        start = np.arange(len(df)) - df.groupby("id_sim").cumcount().values  # first row of each sim
+        time = df[time_col].values.astype(np.float32)
+        t_rel = (time - time[start])[:, None]                                # [R, 1] time since sim start
+        X = np.concatenate([t_rel, masses, states[start].reshape(len(df), -1)], axis=1)  # [R, 1+5N]
+        return X, states[:, :, :2].reshape(len(df), -1)                      # [R, 2N]
  
     t = np.flatnonzero((df["id_sim"] == df["id_sim"].shift(-1)).values)      # valid rows
     delta = states[t + 1] - states[t]                                        # [V, N, 4]
@@ -116,7 +127,8 @@ def prepare_data(df_train, df_val, df_test, model_name, N):
     Xva, Yva = make_pairs(df_val, N, layout, seq_len)
     Xte, Yte = make_pairs(df_test, N, layout, seq_len)
 
-    if model_name in HAMILTONIAN_MODELS:
+    # no normalisation for Hamiltonian / PINN models: they differentiate w.r.t. their inputs
+    if model_name in HAMILTONIAN_MODELS or model_name in PHYSICAL_MODELS:
 
         x_mean = np.zeros(Xtr.shape[1:], dtype=np.float32)
         x_std = np.ones(Xtr.shape[1:], dtype=np.float32)
