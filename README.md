@@ -16,11 +16,11 @@ Each model predicts the change in state over one time step, `state(t+1) - state(
 | Autoregressive rollout, invariant tracking, plots | Implemented for `flat` and `graph` layouts |
 | MLP | Integrated |
 | GNN | Integrated |
-| LSTM | In development: sequence data preparation exists, but the model is not registered and sequence rollout is missing |
+| LSTM | Integrated |
 | GNODE | Planned |
 | PI-GNN and physics loss terms | Planned |
-| Hamiltonian models | Planned |
-| PINN | Commented-out prototype, not part of the pipeline |
+| Hamiltonian models | Integrated |
+| PINN | In development |
 
 ## Installation
 
