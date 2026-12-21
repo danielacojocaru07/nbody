@@ -2,7 +2,7 @@ import argparse
 
 import config
 from nbody.data.loader import load_and_split, prepare_data
-from nbody.models.registry import build_model
+from nbody.models.registry import MODELS, build_model
 from nbody.training.trainer import train_model
 from nbody.evaluation.onestep import evaluate_model
 from nbody.evaluation.rollout import run_simulation
@@ -13,7 +13,7 @@ from nbody.utils import set_seed, get_device, make_run_dir, save_checkpoint, sav
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--model", choices=["mlp", "lstm", "gnn", "hnn", "hgnn", "pinn", "gnode", "pignn"], required=True)
+    p.add_argument("--model", choices=list(MODELS), required=True)
     p.add_argument("--data", default=str(config.DATASET_PATH))
     p.add_argument("--epochs", type=int, default=config.EPOCHS)
     p.add_argument("--batch-size", type=int, default=config.BATCH_SIZE)
@@ -35,7 +35,8 @@ def main():
     if args.integrator == "kepler" and N != 2:
         raise SystemExit(f"--integrator kepler only supports 2 bodies, dataset has N={N}")
 
-    (X_train, Y_train, X_val, Y_val, X_test, Y_test), stats = prepare_data(df_train, df_val, df_test, args.model, N)
+    _, layout, physical = MODELS[args.model]
+    (X_train, Y_train, X_val, Y_val, X_test, Y_test), stats = prepare_data(df_train, df_val, df_test, N, layout, normalize=not physical)
     model = build_model(args.model, X_train, Y_train, dt=dt).to(device) 
     history = train_model(model, X_train, Y_train, X_val, Y_val, epochs=args.epochs, batch_size=args.batch_size, lr=args.lr, device=device)
     history["test"] = evaluate_model(model, X_test, Y_test, device, stats)

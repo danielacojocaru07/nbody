@@ -6,21 +6,6 @@ import config
 from .normalize import Normalizer
 
 
-SEQUENCE_MODELS = {"lstm"}
-GRAPH_MODELS = {"gnn", "hgnn", "gnode", "pignn"}
-HAMILTONIAN_MODELS = {"hnn", "hgnn"}
-PHYSICAL_MODELS = {"pinn", "pignn"}
- 
- 
-def layout_of(model_name):
-    """Which tensor layout a model consumes: 'flat', 'sequence' or 'graph'."""
-    if model_name in SEQUENCE_MODELS:
-        return "sequence"
-    if model_name in GRAPH_MODELS:
-        return "graph"
-    return "flat"
- 
- 
 def get_columns(N):
     """Column names for N bodies: masses and per-body [x, y, vx, vy]."""
     time_col = "time"
@@ -113,22 +98,22 @@ def make_pairs(df, N, layout, seq_len=None):
     raise ValueError(f"Unknown layout '{layout}'.")
  
  
-def prepare_data(df_train, df_val, df_test, model_name, N):
-    """Build normalised tensors (statistics from the training split only).
+def prepare_data(df_train, df_val, df_test, N, layout, normalize=True):
+    """Build tensors in the given layout, normalised with training-split statistics
+    (normalize=False keeps raw physical units, for models that step in physical units).
 
     Returns (X_train, Y_train, X_val, Y_val, X_test, Y_test), normalizer
     where `normalizer` is needed later to de-normalise predictions in rollouts;
     it also records `layout` and `seq_len` so rollouts can rebuild the same inputs.
     """
-    layout = layout_of(model_name)
     seq_len = config.SEQ_LEN if layout == "sequence" else None
 
     Xtr, Ytr = make_pairs(df_train, N, layout, seq_len)
     Xva, Yva = make_pairs(df_val, N, layout, seq_len)
     Xte, Yte = make_pairs(df_test, N, layout, seq_len)
 
-    # no normalisation for Hamiltonian / PINN models: they differentiate w.r.t. their inputs
-    if model_name in HAMILTONIAN_MODELS or model_name in PHYSICAL_MODELS:
+    # identity normalizer: the model gets raw physical units
+    if not normalize:
 
         x_mean = np.zeros(Xtr.shape[1:], dtype=np.float32)
         x_std = np.ones(Xtr.shape[1:], dtype=np.float32)
